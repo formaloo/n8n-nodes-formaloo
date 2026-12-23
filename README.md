@@ -98,7 +98,9 @@ For **Multiple Select** fields, use comma-separated values to select multiple op
 Field Value: "Option 1, Option 2, Option 3"
 ```
 
-**Note:** Make sure to use the exact option titles as they appear in your Formaloo form.
+Use the option titles from your form. Matching ignores case and empty separators. Wrap titles containing commas in double quotes, for example `Design, "Sales, EMEA"`. Use two double quotes for a literal quote inside a quoted title.
+
+Duplicate selections are sent once, in first-seen order. If any title is unknown or a quoted title is malformed, the node rejects that item before submitting the form. Enable **Continue On Fail** to process later items.
 
 ### City/Country Fields
 For **City** and **Country** fields, the node automatically searches and maps your input to the correct Formaloo option:

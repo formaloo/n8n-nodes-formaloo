@@ -25,6 +25,7 @@
   "scripts": {
     "build": "npx rimraf dist && tsc && npm run copy-assets",
     "copy-assets": "find nodes -name '*.svg' -o -name '*.png' -o -name '*.json' | xargs -I {} cp {} dist/{} 2>/dev/null || true && find credentials -name '*.svg' -o -name '*.png' | xargs -I {} cp {} dist/{} 2>/dev/null || true",
+    "test": "npm run build && node --test tests/multiple-select.test.mjs",
     "dev": "tsc --watch",
     "format": "prettier nodes credentials --write",
     "lint": "n8n-node lint && eslint . --max-warnings 0",
