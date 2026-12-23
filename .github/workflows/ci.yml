@@ -34,3 +34,6 @@ jobs:
 
       - name: Run build
         run: npm run build
+
+      - name: Run node tests
+        run: node --test tests/multiple-select.test.mjs

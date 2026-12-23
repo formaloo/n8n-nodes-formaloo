@@ -12,6 +12,30 @@ import {
 
 import { searchFormsForResourceLocator, getForms, getFormFields, getFormFieldsForResourceLocator, getFieldOptionsExecute, searchCityCountryChoices, readFormalooApiKey } from './FormalooFunctions';
 
+// Read a single comma-separated selection. A quoted title may contain commas
+// and uses doubled quotes for a literal quote. Never guess a partial match.
+function splitSelection(value: string): string[] {
+	const titles: string[] = [];
+	let rest = value.trim();
+	while (rest) {
+		if (rest.startsWith('"')) {
+			const quoted = /^"((?:[^"]|"")*)"\s*(?:,|$)/.exec(rest);
+			if (!quoted || !quoted[1].trim()) return [];
+			titles.push(quoted[1].replace(/""/g, '"'));
+			rest = rest.slice(quoted[0].length).trimStart();
+		} else {
+			const comma = rest.indexOf(',');
+			if (comma === -1) {
+				titles.push(rest);
+				break;
+			}
+			titles.push(rest.slice(0, comma).trim());
+			rest = rest.slice(comma + 1).trimStart();
+		}
+	}
+	return titles.filter(Boolean);
+}
+
 export class Formaloo implements INodeType {
 	description: INodeTypeDescription = {
 		displayName: 'Formaloo',
@@ -214,22 +238,19 @@ export class Formaloo implements INodeType {
 								} else if (fieldType == 'multiple_select') {
 
 									const fieldOptions = await getFieldOptionsExecute.call(this, fieldId);
-									const values = field.value.split(',');
-									const fieldDetailsList = [];
-
-									for (const value of values) {
-										const fieldDetails = fieldOptions.find((option) => option.title.toLowerCase() === value.trim().toLowerCase());
-										if (fieldDetails && fieldDetails.slug) {
-											// Store fieldDetails.slug in a list
-											fieldDetailsList.push(fieldDetails.slug);
+									const titles = splitSelection(field.value);
+									if (!titles.length) {
+										throw new NodeOperationError(this.getNode(), 'Expected a comma-separated list of option titles.');
+									}
+									const slugs = new Set<string>();
+									for (const title of titles) {
+										const match = fieldOptions.find((option) => option.title.toLowerCase() === title.toLowerCase());
+										if (!match?.slug) {
+											throw new NodeOperationError(this.getNode(), `Field option not found for value: ${title}`);
 										}
+										slugs.add(match.slug);
 									}
-									if (fieldDetailsList && fieldDetailsList.length > 0) {
-										// fieldId = list of slugs
-										requestBody[fieldId] = fieldDetailsList;
-									} else {
-										throw new NodeOperationError(this.getNode(), `Field option not found for value: ${field.value}`);
-									}
+									requestBody[fieldId] = [...slugs];
 								} else if (fieldType == 'city' || fieldType == 'country') {
 									const cityCountryResult = await searchCityCountryChoices.call(this, fieldId, field.value);
 									if (cityCountryResult) {
